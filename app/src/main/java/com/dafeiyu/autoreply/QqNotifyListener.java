@@ -50,6 +50,7 @@ public class QqNotifyListener extends NotificationListenerService {
             if (body.isEmpty()) return;
             if (body.contains("条新消息") || body.contains("收到一条新消息")) return;
 
+            Debug.add("QQ通知 title=" + cut(title) + " | text=" + cut(text));
             Log.i(TAG, "通知消息 sender=" + sender + " body=" + body);
             ReplyEngine.get(this).onMessage(sender, body, n);
         } catch (Throwable e) {
@@ -57,8 +58,21 @@ public class QqNotifyListener extends NotificationListenerService {
         }
     }
 
+    private static String cut(String s) {
+        if (s == null) return "";
+        s = s.replace("\n", " ");
+        return s.length() > 60 ? s.substring(0, 60) + "…" : s;
+    }
+
     @Override
     public void onListenerConnected() {
+        Debug.add("通知监听已连接");
         Log.i(TAG, "通知监听已连接");
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        Debug.add("通知监听断开");
+        Log.w(TAG, "通知监听断开");
     }
 }

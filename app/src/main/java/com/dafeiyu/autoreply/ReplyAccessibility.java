@@ -1,6 +1,7 @@
 package com.dafeiyu.autoreply;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -23,6 +24,14 @@ public class ReplyAccessibility extends AccessibilityService {
         ReplyAccessibility s = inst;
         if (s == null) return false;
         s.begin(uin, text);
+        return true;
+    }
+
+    /** 通过通知的 contentIntent 直接唤起那个会话再用无障碍发，不需要知道 QQ 号 */
+    public static boolean sendViaPending(PendingIntent pi, String text) {
+        ReplyAccessibility s = inst;
+        if (s == null || pi == null) return false;
+        s.beginPending(pi, text);
         return true;
     }
 
@@ -62,6 +71,21 @@ public class ReplyAccessibility extends AccessibilityService {
         pendingText = text;
         attempt = 0;
         openChat(uin);
+    }
+
+    private void beginPending(PendingIntent pi, String text) {
+        pendingText = text;
+        attempt = 0;
+        try {
+            pi.send(getApplicationContext(), 0, null);
+            Log.i(TAG, "已唤起 QQ 会话");
+        } catch (Throwable e) {
+            Log.w(TAG, "唤起会话失败", e);
+            ReplyEngine.lastLog = "唤起会话失败：" + e;
+            pendingText = null;
+            return;
+        }
+        main.postDelayed(this::tryFill, 1600);
     }
 
     private void openChat(String uin) {

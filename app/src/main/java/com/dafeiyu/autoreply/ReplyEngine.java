@@ -44,9 +44,11 @@ public final class ReplyEngine {
 
     /** 发送者是否是我们盯的人 */
     private boolean matchesTarget(String sender) {
-        String t = Prefs.target(ctx);
-        if (t.isEmpty() || sender == null) return false;
+        String t = Prefs.target(ctx).replace(" ", "");
+        if (sender == null || sender.isEmpty()) return false;
+        if (t.isEmpty() || t.equals("*")) return true;   // 留空 = 谁发都回
         String s = sender.replace(" ", "");
+        if (s.contains(t)) return true;
         for (String part : t.split(",")) {
             String p = part.trim();
             if (!p.isEmpty() && s.contains(p)) return true;
@@ -60,7 +62,11 @@ public final class ReplyEngine {
             lastLog = "未配置 API，忽略消息";
             return;
         }
-        if (!matchesTarget(sender)) return;
+        if (!matchesTarget(sender)) {
+            Debug.add("跳过（不在盯的人里）：" + sender);
+            return;
+        }
+        Debug.add("匹配到 [" + sender + "] " + text);
         if (text == null || text.trim().isEmpty()) return;
 
         String msg = text.trim();
@@ -110,7 +116,13 @@ public final class ReplyEngine {
         String uin = firstTargetNumber();
         if (uin != null && ReplyAccessibility.sendTo(uin, reply)) {
             handledCount++;
-            lastLog = "已回复（无障碍发送）：" + reply;
+            lastLog = "已回复（按号码打开会话）：" + reply;
+            Log.i(TAG, lastLog);
+            return;
+        }
+        if (n != null && ReplyAccessibility.sendViaPending(n.contentIntent, reply)) {
+            handledCount++;
+            lastLog = "已回复（从通知唤起会话）：" + reply;
             Log.i(TAG, lastLog);
             return;
         }

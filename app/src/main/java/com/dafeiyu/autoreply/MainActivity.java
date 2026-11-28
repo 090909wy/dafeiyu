@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         baseUrl = addField(ll, "接口地址（base_url）", "https://api.xxx.com/v1", false);
         apiKey = addField(ll, "API Key", "sk-...", false);
         model = addField(ll, "模型名", "gpt-4o-mini", false);
-        target = addField(ll, "盯着谁（QQ号或备注，多个用英文逗号）", "1064982365", false);
+        target = addField(ll, "盯着谁（QQ号或昵称，多个用英文逗号；留空 = 谁发都回）", "1064982365", false);
         cooldown = addField(ll, "冷却秒数（同一人多久内只回一次）", "8", false);
         persona = addField(ll, "人设提示词", Prefs.persona(this), true);
 
@@ -151,10 +151,11 @@ public class MainActivity extends Activity {
             final String r = Api.chat(this, "在吗", Api.newHistory());
             runOnUiThread(() -> {
                 if (r == null) {
-                    status.setText("失败：" + Api.lastError);
+                    Debug.add("测试失败：" + Api.lastError);
                 } else {
-                    status.setText("通得过，模型回的是：\n" + r);
+                    Debug.add("测试通过：" + r);
                 }
+                refreshStatus();
             });
         }).start();
     }
@@ -165,12 +166,21 @@ public class MainActivity extends Activity {
         sb.append("无障碍：").append(ReplyAccessibility.alive() ? "运行中" : "没开（只影响备用发送）").append('\n');
         sb.append("开关：").append(Prefs.enabled(this) ? "开" : "关").append('\n');
         sb.append("已回条数：").append(ReplyEngine.handledCount).append('\n');
-        sb.append("最近：" ) .append(ReplyEngine.lastLog);
+        sb.append("最近：").append(ReplyEngine.lastLog).append('\n');
         if (!Api.lastError.isEmpty()) {
-            sb.append("\n上次错误：").append(Api.lastError);
+            sb.append("上次错误：").append(Api.lastError).append('\n');
         }
+        sb.append("—— 收到的 QQ 通知 ——\n").append(Debug.tail(8));
         status.setText(sb.toString());
     }
+
+    private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            refreshStatus();
+            ticker.postDelayed(this, 2000);
+        }
+    };
 
     private boolean notifyGranted() {
         try {
@@ -185,5 +195,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshStatus();
+        ticker.removeCallbacks(tick);
+        ticker.postDelayed(tick, 2000);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ticker.removeCallbacks(tick);
     }
 }
