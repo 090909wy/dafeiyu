@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">大肥鱼</string>
+    <string name="notify_service_label">大肥鱼·消息监听</string>
+    <string name="access_service_label">大肥鱼·自动发送</string>
+    <string name="access_service_desc">用于在 QQ 聊天窗口里替你输入并发送回复。</string>
+</resources>
