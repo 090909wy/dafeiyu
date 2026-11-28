@@ -1,25 +1,24 @@
-name: build-apk
+名称：build-apk
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+在……之上：
+推：
+分支：[主要的]
+工作流程分派(_D)：
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-      - run: gradle assembleDebug --no-daemon --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dafeiyu-apk
-          path: app/build/outputs/apk/debug/*.apk
+作业：
+建立：
+run-on:ubuntu-latest
+步骤：
+-使用：操作/结帐@v4
+-使用：操作/setup-java@v4
+和……一起：
+分布：铁木素
+java版本：“17”
+-使用：gradle/操作/setup-gradle@v4
+和……一起：
+gradle-version: '8.7'
+      - 跑: gradle assembleDebug --no-daemon --stacktrace
+      - uses: 操作/上载工件@v4
+和……一起：
+姓名: dafeyu-apk
+路径: app/build/outputs/apk/debug/*.apk
