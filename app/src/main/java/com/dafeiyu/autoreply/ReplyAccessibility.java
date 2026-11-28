@@ -125,6 +125,8 @@ public class ReplyAccessibility extends AccessibilityService {
                 edit.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
             }
             Log.i(TAG, "填字结果=" + ok);
+            CharSequence back = edit.getText();
+            Debug.add("填字 ok=" + ok + " 框里现在是：" + (back == null ? "空" : back.toString()));
         } catch (Throwable e) {
             Log.w(TAG, "填字失败", e);
         }
@@ -143,46 +145,52 @@ public class ReplyAccessibility extends AccessibilityService {
             AccessibilityNodeInfo target = upToClickable(send);
             if (target != null) {
                 target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                Debug.add("发送成功（点按钮 " + safeId(target) + "）");
+                Debug.add("发送（点按钮 " + safeId(target) + "）");
                 pendingText = null;
+                main.postDelayed(this::verifySent, 800);
                 return;
             }
         }
-        if (round < 6) {
-            main.postDelayed(() -> trySend(round + 1), 400);
+        if (round < 3) {
+            main.postDelayed(() -> trySend(round + 1), 500);
             return;
         }
-        // 2) 输入法回车（QQ 输入框的回车就是发送）
+        tapSendByCoord(root);
+        main.postDelayed(this::verifySent, 800);
+    }
+
+    private void tapSendByCoord(AccessibilityNodeInfo root) {
         AccessibilityNodeInfo edit = findEditable(root);
-        if (edit != null) {
-            boolean ok = Build.VERSION.SDK_INT >= 30
-                    && edit.performAction(android.R.id.accessibilityActionImeEnter);
-            if (ok) {
-                Debug.add("发送成功（输入法回车）");
-                pendingText = null;
-                return;
-            }
-        }
-        // 3) 坐标兜底：点输入框右边那块
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        int sh = getResources().getDisplayMetrics().heightPixels;
+        float x = sw * 0.905f;
+        float y = sh * 0.912f;
         if (edit != null) {
             Rect r = new Rect();
             edit.getBoundsInScreen(r);
-            int sw = getResources().getDisplayMetrics().widthPixels;
-            int d = Math.round(getResources().getDisplayMetrics().density);
-            float x = sw - 30 * d;
-            float y = r.centerY();
-            android.graphics.Path path = new android.graphics.Path();
-            path.moveTo(x, y);
-            GestureDescription.Builder b = new GestureDescription.Builder();
-            b.addStroke(new GestureDescription.StrokeDescription(path, 0, 80));
-            boolean ok = dispatchGesture(b.build(), null, null);
-            Debug.add("发送兜底（坐标点 " + (int) x + "," + (int) y + " 结果=" + ok + "）");
-            ReplyEngine.lastLog = ok ? "已尝试坐标点发送" : "几种方法都没发出";
-        } else {
-            Debug.add("找不到输入框，放弃");
-            ReplyEngine.lastLog = "找不到输入框，放弃发送";
+            if (r.centerY() > 0) y = r.centerY();
         }
+        android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(x, y);
+        GestureDescription.Builder b = new GestureDescription.Builder();
+        b.addStroke(new GestureDescription.StrokeDescription(path, 0, 60));
+        boolean ok = dispatchGesture(b.build(), null, null);
+        Debug.add("发送（坐标 " + (int) x + "," + (int) y + " 派发=" + ok + "）");
         pendingText = null;
+    }
+
+    /** 800ms 后看看输入框空了没，判断到底发出去没有 */
+    private void verifySent() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        AccessibilityNodeInfo edit = findEditable(root);
+        if (edit == null) {
+            Debug.add("发送后：找不到输入框（可能已跳页）");
+            return;
+        }
+        CharSequence t = edit.getText();
+        boolean empty = t == null || t.toString().trim().isEmpty();
+        Debug.add(empty ? "发送后：输入框已空 —— 发出去了" : "发送后：输入框还有字 —— 没发出去");
+        ReplyEngine.lastLog = empty ? "已发出" : "没发出去（输入框还留着字）";
     }
 
     private String safeId(AccessibilityNodeInfo n) {
