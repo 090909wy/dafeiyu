@@ -168,7 +168,11 @@ public class ReplyAccessibility extends AccessibilityService {
         if (edit != null) {
             Rect r = new Rect();
             edit.getBoundsInScreen(r);
-            if (r.centerY() > 0) y = r.centerY();
+            if (r.width() > 0 && r.right > 0) {
+                // 发送按钮就贴在输入框右边同一行：取输入框右边缘到屏幕右边缘的中点
+                x = (r.right + sw) / 2f;
+                y = r.centerY();
+            }
         }
         android.graphics.Path path = new android.graphics.Path();
         path.moveTo(x, y);
